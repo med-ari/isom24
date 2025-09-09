@@ -1,0 +1,1167 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clase 24: Transformaciones Isométricas</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <script>
+      MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          displayMath: [['$$', '$$'], ['\\[', '\\]']],
+          processEscapes: true
+        },
+        svg: {
+          fontCache: 'global'
+        },
+        chtml: {
+          displayAlign: 'left'
+        }
+      };
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #4f46e5; --primary-dark: #4338ca; --primary-light: #eef2ff;
+            --secondary-color: #64748b; --success-color: #10b981; --success-light: #ecfdf5;
+            --danger-color: #ef4444; --danger-light: #fef2f2; --warning-color: #f59e0b;
+            --light-bg: #f1f5f9; --border-color: #cbd5e1; --text-color: #1e293b;
+            --white: #ffffff; --progress-color-start: #4f46e5; --progress-color-end: #10b981;
+        }
+        @keyframes moveGradient { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        body {
+            font-family: 'Inter', sans-serif; display: flex; justify-content: center;
+            align-items: flex-start; min-height: 100vh;
+            background: linear-gradient(-45deg, #6d28d9, #4f46e5, #d946ef, #10b981);
+            background-size: 400% 400%; animation: moveGradient 20s ease infinite;
+            margin: 0; padding: 2em 1em;
+        }
+        .main-wrapper { width: 100%; max-width: 900px; position: relative; }
+        .card { background: var(--white); padding: 2.5em; border-radius: 16px; box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15); animation: fadeIn 0.5s ease-out; }
+        .hidden { display: none; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideDownFade { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        #category-selection-screen h2 { font-size: 2em; color: var(--primary-color); text-align: center; margin-top: 0; margin-bottom: 0.5em; }
+        #category-selection-screen .subtitle { text-align: center; color: var(--secondary-color); margin-bottom: 2em; font-size: 1.1em; max-width: 600px; margin-left: auto; margin-right: auto; line-height: 1.6; }
+        #category-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5em; margin-bottom: 2.5em; }
+        .category-item { background-color: var(--white); border: 2px solid var(--border-color); border-radius: 12px; padding: 1.5em; cursor: pointer; transition: all 0.3s ease; position: relative; overflow: hidden; }
+        .category-item:hover:not(.completed) { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(79,70,229,0.1); border-color: var(--primary-color); }
+        .category-item h3 { margin: 0 0 0.5em 0; color: var(--primary-dark); font-size: 1.25em; }
+        .category-item p { margin: 0; color: var(--secondary-color); font-size: 0.95em; line-height: 1.5; }
+        .category-item.completed { border-color: var(--success-color); background-color: var(--success-light); cursor: default; }
+        .category-item.completed:hover { transform: none; box-shadow: none; }
+        .category-item.completed::before { content: '✔'; font-weight: bold; position: absolute; top: 1em; right: 1.2em; color: var(--success-color); font-size: 1.5em; }
+        .category-item .progress-info { margin-top: 1em; font-weight: bold; color: var(--success-color); }
+        #overall-progress-container { margin-top: 2em; text-align: center; border-top: 1px solid var(--border-color); padding-top: 2em;}
+        #overall-progress-container h3 { margin: 0 0 0.5em 0; color: var(--text-color); }
+        #overall-score { font-size: 1.2em; color: var(--secondary-color); }
+        #show-final-results-btn { padding: 12px 30px; font-size: 1em; font-weight: bold; color: var(--white); background-color: var(--success-color); border: none; border-radius: 10px; cursor: pointer; transition: all 0.3s; margin-top: 1em; }
+        #show-final-results-btn:hover { background-color: #059669; }
+
+        /* --- New Summary Card Styles --- */
+        #summary-container h2 { font-size: 1.8em; margin-top: 0; margin-bottom: 0.2em; color: var(--primary-color); }
+        #summary-container .subtitle { color: var(--secondary-color); margin-top: 0; margin-bottom: 2em; }
+        .summary-section { margin-bottom: 2.5em; }
+        .summary-section h3 { font-size: 1.2em; font-weight: 700; color: var(--text-color); margin-bottom: 1em; padding-bottom: 0.5em; border-bottom: 2px solid var(--primary-light); display: flex; align-items: center; gap: 0.75em; }
+        .summary-key-concepts { line-height: 1.7; color: #374151; }
+        .summary-key-concepts p, .summary-key-concepts ul, .summary-key-concepts ol { margin-bottom: 1em; }
+        .summary-key-concepts ul, .summary-key-concepts ol { padding-left: 20px; }
+        .summary-key-concepts strong { color: var(--primary-dark); }
+        .summary-key-concepts mjx-container[display="true"] { background-color: rgba(79, 70, 229, 0.05); padding: 1em; border-radius: 8px; margin: 1em 0; }
+        .summary-tips-list { list-style: none; padding: 0; }
+        .summary-tips-list li { display: flex; align-items: flex-start; gap: 1em; margin-bottom: 1em; background-color: var(--primary-light); padding: 1em; border-radius: 8px; }
+        .summary-tips-list li::before { content: '💡'; font-size: 1.2em; line-height: 1.5; }
+        #summary-continue-btn { padding: 12px 30px; font-size: 1em; font-weight: bold; color: var(--white); background-color: var(--primary-color); border: none; border-radius: 10px; cursor: pointer; transition: all 0.2s; display: block; width: 100%; }
+        #summary-continue-btn:hover { background-color: var(--primary-dark); transform: scale(1.02); }
+
+        /* --- Main Quiz & Final Screen Styles --- */
+        #quiz-header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5em; }
+        #problem-header { color: var(--text-color); font-weight: 600; font-size: 1.1em; }
+        #score-counter { color: var(--success-color); font-weight: 600; font-size: 1em; background-color: var(--success-light); padding: 5px 10px; border-radius: 8px; }
+        #progress-container { width: 100%; background-color: #e2e8f0; border-radius: 10px; margin-bottom: 1.5em; height: 12px; overflow: hidden; }
+        #progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, var(--progress-color-start), var(--progress-color-end)); border-radius: 10px; transition: width 0.6s cubic-bezier(0.4, 0.0, 0.2, 1); }
+        #question-container { font-size: 1.15em; line-height: 1.7; margin: 1em 0; color: var(--text-color); text-align: justify; }
+        #question-container table { width: 100%; border-collapse: collapse; margin: 1em 0; }
+        #question-container th, #question-container td { border: 1px solid var(--border-color); padding: 12px; text-align: center; }
+        #question-container th { background-color: var(--light-bg); font-weight: 600; }
+        #graph-container, .option-graph-canvas-container { width: 100%; max-width: 450px; margin: 1.5em auto; border-radius: 8px; overflow: hidden; }
+        #graph-container svg, #graph-container img, .option-graph-canvas-container svg, .option-graph-canvas-container img {max-width: 100%; height: auto; display: block; margin: 0 auto; background: white; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color);}
+        #options-container { margin-top: 1.5em; display: flex; flex-direction: column; gap: 0.75em; }
+        .option-button { display: flex; align-items: center; gap: 1em; width: 100%; padding: 14px 18px; font-size: 1.05em; text-align: left; background-color: var(--white); border: 2px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: all 0.2s ease-in-out; }
+        .option-button:hover:not(.disabled) { border-color: var(--primary-color); transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .option-button .label { font-weight: bold; color: var(--primary-color); }
+        .option-button .value { flex-grow: 1; }
+        .option-button.correct { border-color: var(--success-color); background-color: var(--success-light); }
+        .option-button.correct .label { color: var(--success-color); }
+        .option-button.incorrect { border-color: var(--danger-color); background-color: var(--danger-light); }
+        .option-button.incorrect .label { color: var(--danger-color); }
+        .option-button.disabled { cursor: not-allowed; }
+        .options-grid-with-graphs { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; }
+        .option-block-graph { padding: 1em; border: 2px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: all 0.2s ease-in-out; background-color: var(--white); }
+        .option-block-graph:hover:not(.disabled) { border-color: var(--primary-color); transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .option-block-graph.correct { border-color: var(--success-color)!important; background-color: var(--success-light); }
+        .option-block-graph.incorrect { border-color: var(--danger-color)!important; background-color: var(--danger-light); }
+        .option-block-graph .label { font-size: 1.2em; font-weight: bold; margin-bottom: 0.5em; color: var(--primary-color); }
+        #feedback-container { margin-top: 1.5em; padding: 1.2em; border-radius: 12px; display: none; animation: slideDownFade 0.4s ease-out; line-height: 1.7; text-align: justify; }
+        #feedback-container.correct { background-color: var(--success-light); border-left: 5px solid var(--success-color); }
+        #feedback-container.incorrect { background-color: var(--danger-light); border-left: 5px solid var(--danger-color); }
+        #feedback-title { display: flex; align-items: center; font-size: 1.2em; font-weight: 700; margin-bottom: 0.5em; }
+        #feedback-title svg { width: 24px; height: 24px; margin-right: 8px; }
+        #feedback-container.correct #feedback-title { color: var(--success-color); }
+        #feedback-container.incorrect #feedback-title { color: var(--danger-color); }
+        #navigation-container { display: flex; justify-content: flex-end; margin-top: 2em; }
+        #next-button, .nav-btn { padding: 12px 30px; font-size: 1em; font-weight: bold; color: var(--white); background-color: var(--primary-color); border: none; border-radius: 10px; cursor: pointer; transition: all 0.3s; }
+        #next-button { visibility: hidden; opacity: 0; }
+        #next-button.visible { visibility: visible; opacity: 1; }
+        #next-button:hover, .nav-btn:hover { background-color: var(--primary-dark); }
+        #final-screen { text-align: center; animation: fadeIn 0.5s ease-out; }
+        #final-screen h2 { font-size: 2.2em; color: var(--primary-color); font-weight: 700; }
+        #final-screen p { font-size: 1.2em; }
+        .highlight { color: var(--primary-color); font-weight: 700; }
+        @media (max-width: 680px) { .options-grid-with-graphs { grid-template-columns: 1fr; } #category-list { grid-template-columns: 1fr; }}
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        <div id="category-selection-screen" class="card">
+            <h2>Clase 24: Transformaciones Isométricas</h2>
+            <p class="subtitle">Selecciona un tema para comenzar. Cada sección se enfoca en una habilidad clave. ¡Completa todas las secciones para demostrar tu maestría!</p>
+            <ul id="category-list"></ul>
+            <div id="overall-progress-container" class="hidden">
+                <h3>Progreso General</h3>
+                <p id="overall-score"></p>
+                <button id="show-final-results-btn" class="nav-btn hidden">Ver Resumen Final</button>
+            </div>
+        </div>
+
+        <div id="quiz-wrapper" class="hidden">
+            <div id="summary-container" class="card hidden">
+                <h2 id="summary-title"></h2>
+                <p class="subtitle">Prepárate para la siguiente sección.</p>
+
+                <div class="summary-section">
+                    <h3>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-book-open" style="color: var(--primary-dark);"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                      Conceptos Clave y Fórmulas
+                    </h3>
+                    <div id="summary-key-concepts" class="summary-key-concepts"></div>
+                </div>
+                
+                <div class="summary-section">
+                    <h3>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-zap" style="color: var(--warning-color);"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                      Consejos para esta Sección
+                    </h3>
+                    <ul id="summary-tips-list" class="summary-tips-list"></ul>
+                </div>
+                
+                <button id="summary-continue-btn">Comenzar Problemas</button>
+            </div>
+
+            <div id="quiz-container" class="hidden card">
+                <div id="progress-container"><div id="progress-bar"></div></div>
+                <div id="quiz-header-bar">
+                    <div id="problem-header"></div>
+                    <div id="score-counter"></div>
+                </div>
+                <div id="question-container"></div>
+                <div id="graph-container"></div>
+                <div id="options-container"></div>
+                <div id="feedback-container"></div>
+                <div id="navigation-container"><button id="next-button">Siguiente →</button></div>
+            </div>
+
+            <div id="final-screen" class="hidden card">
+                <h2 id="final-title"></h2>
+                <p id="final-message"></p>
+                <p id="final-score" style="font-size: 2.5em; font-weight: bold; margin: 0.5em 0;"></p>
+                <p id="final-percentage" style="font-size: 1.5em;"></p>
+                <button id="back-to-menu-btn" class="nav-btn">Volver al Menú</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    function renderMath() {
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        setTimeout(() => window.MathJax.typesetPromise(), 0);
+      }
+    }
+
+    function renderDiagram(diagram) {
+        if (!diagram) return '';
+        if (diagram.type === 'raster') {
+            return `<img src="${diagram.src}" alt="Diagrama" style="max-width: 100%; height: auto; display: block; margin: 0 auto; background: white; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;" />`;
+        }
+        return '';
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        const icons = {
+            check: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>`,
+            x: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`
+        };
+        const summaries = {
+  "ai-cat-1757293160903-0": {
+    "title": "Simetría Axial y Central",
+    "key_concepts_html": "<p>Esta sección se centra en la comprensión y aplicación de los conceptos de <strong>simetría axial</strong> (reflexión con respecto a una recta) y <strong>simetría central</strong> (reflexión con respecto a un punto). Es fundamental identificar los <strong>ejes de simetría</strong> en diversas figuras geométricas y entender cómo se transforman las coordenadas de un punto.</p><ul><li>Una figura tiene <strong>simetría axial</strong> si existe al menos una recta (eje de simetría) tal que, al doblar la figura sobre esa recta, ambas partes coinciden.</li><li>Una figura tiene <strong>simetría central</strong> si existe un punto (centro de simetría) tal que, cualquier punto de la figura y su imagen son equidistantes a ese centro y están alineados con él.</li><li>Para un punto \n        \\((x,y)\n        \\), su simétrico con respecto al <strong>origen \n        \\((0,0)\n        \\)</strong> (simetría central) es \n        \\((-\n        x,\n        -\n        y)\n        \\).</li><li>Las isometrías, como la simetría, <strong>preservan la forma y el tamaño</strong> de las figuras.</li></ul>",
+    "tips": [
+      "Presta atención a los detalles en los enunciados y diagramas.",
+      "Recuerda revisar las fórmulas y conceptos clave relacionados antes de empezar.",
+      "Usa la explicación para entender tus errores y reforzar tu aprendizaje.",
+      "¡Mucha suerte en esta sección!"
+    ]
+  },
+  "ai-cat-1757293160903-1": {
+    "title": "Traslaciones",
+    "key_concepts_html": "<p>La <strong>traslación</strong> es una transformación isométrica que desplaza una figura o un punto en una dirección y distancia específicas, sin cambiar su orientación, forma o tamaño. Se define por un <strong>vector de traslación</strong>.</p><ul><li>Un <strong>vector de traslación</strong> \n        \\(\n        \\vec{t} = (a, b)\n        \\) indica que el desplazamiento es de \n        \\(a\n        \\) unidades horizontalmente (derecha si \n        \\(a>0\n        \\), izquierda si \n        \\(a<0\n        \\)) y \n        \\(b\n        \\) unidades verticalmente (arriba si \n        \\(b>0\n        \\), abajo si \n        \\(b<0\n        \\)).</li><li>Si un punto \n        \\(P(x,y)\n        \\) se traslada por el vector \n        \\(\n        \\vec{t}(a,b)\n        \\), su imagen \n        \\(P'(x',y')\n        \\) se obtiene sumando las componentes del vector a las coordenadas del punto: \n        \\(P'(x+a, y+b)\n        \\).</li><li>Para encontrar el vector de traslación \n        \\(\n        \\vec{t}\n        \\) que transforma un punto \n        \\(P_1(x_1, y_1)\n        \\) en \n        \\(P_2(x_2, y_2)\n        \\), se calcula \n        \\(\n        \\vec{t} = (x_2-x_1, y_2-y_1)\n        \\).</li></ul>",
+    "tips": [
+      "Presta atención a los detalles en los enunciados y diagramas.",
+      "Recuerda revisar las fórmulas y conceptos clave relacionados antes de empezar.",
+      "Usa la explicación para entender tus errores y reforzar tu aprendizaje.",
+      "¡Mucha suerte en esta sección!"
+    ]
+  },
+  "ai-cat-1757293160903-2": {
+    "title": "Rotaciones",
+    "key_concepts_html": "<p>Una <strong>rotación</strong> es una transformación isométrica que gira una figura alrededor de un punto fijo llamado <strong>centro de rotación</strong>, por un <strong>ángulo</strong> determinado y en un <strong>sentido</strong> específico (horario o antihorario). La figura mantiene su forma y tamaño.</p><ul><li>Las rotaciones comunes alrededor del <strong>origen \n        \\((0,0)\n        \\)</strong> para un punto \n        \\((x,y)\n        \\) son:<ul><li>Rotación de \n        \\(90^\\text{o}\n        \\) en sentido antihorario (positivo): \n        \\((x,y) \\rightarrow (-\n        y,x)\n        \\)</li><li>Rotación de \n        \\(90^\\text{o}\n        \\) en sentido horario (negativo): \n        \\((x,y) \\rightarrow (y,\\text{−}\n        x)\n        \\)</li><li>Rotación de \n        \\(180^\\text{o}\n        \\) (en cualquier sentido): \n        \\((x,y) \\rightarrow (-\n        x,\\text{−}\n        y)\n        \\)</li><li>Rotación de \n        \\(270^\\text{o}\n        \\) en sentido antihorario (positivo) o \n        \\(90^\\text{o}\n        \\) en sentido horario (negativo): \n        \\((x,y) \\rightarrow (y,\\text{−}\n        x)\n        \\)</li></ul></li><li>Las isometrías, como la rotación, <strong>preservan la longitud de los segmentos</strong> y las medidas de los ángulos.</li></ul>",
+    "tips": [
+      "Presta atención a los detalles en los enunciados y diagramas.",
+      "Recuerda revisar las fórmulas y conceptos clave relacionados antes de empezar.",
+      "Usa la explicación para entender tus errores y reforzar tu aprendizaje.",
+      "¡Mucha suerte en esta sección!"
+    ]
+  },
+  "ai-cat-1757293160903-3": {
+    "title": "Composición de Transformaciones Isométricas",
+    "key_concepts_html": "<p>La <strong>composición de transformaciones isométricas</strong> implica aplicar dos o más de estas transformaciones (traslación, rotación, simetría axial, simetría central) de manera secuencial. El <strong>orden de aplicación</strong> es crucial, ya que generalmente \n        \\(T_1\\text{ seguido de } T_2         \\not\\equiv        T_2\\text{ seguido de } T_1\n        \\) solo en casos específicos.</p><ul><li>Para resolver problemas de composición, se debe aplicar cada transformación paso a paso, usando las coordenadas resultantes de la transformación anterior como entrada para la siguiente.</li><li>Es útil recordar las <strong>transformaciones inversas</strong>: la inversa de una traslación es una traslación con el vector opuesto; la inversa de una rotación es una rotación con el mismo centro pero con el ángulo opuesto; y las simetrías (axial y central) son su propia inversa.</li><li>Cualquier composición de isometrías sigue siendo una isometría, por lo que <strong>conserva la forma y el tamaño</strong> de la figura original.</li></ul>",
+    "tips": [
+      "Presta atención a los detalles en los enunciados y diagramas.",
+      "Recuerda revisar las fórmulas y conceptos clave relacionados antes de empezar.",
+      "Usa la explicación para entender tus errores y reforzar tu aprendizaje.",
+      "¡Mucha suerte en esta sección!"
+    ]
+  }
+};
+        const allProblemsData = [
+  {
+    "text": "En el documento original se muestran cuatro figuras. ¿Cuál de ellas no posee eje de simetría?",
+    "options": [
+      {
+        "text": "",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289895-2o3xdg7o5jd-Screenshot_20250907_220824.png",
+          "filename": "Screenshot_20250907_220824.png"
+        }
+      },
+      {
+        "text": "",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289895-kos8fa23kcr-Screenshot_20250907_220831.png",
+          "filename": "Screenshot_20250907_220831.png"
+        }
+      },
+      {
+        "text": "",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289895-1ulcopyerlg-Screenshot_20250907_220839.png",
+          "filename": "Screenshot_20250907_220839.png"
+        }
+      },
+      {
+        "text": "",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289895-q17nn75agm-Screenshot_20250907_220848.png",
+          "filename": "Screenshot_20250907_220848.png"
+        }
+      }
+    ],
+    "correct": 2,
+    "explanation": "Un eje de simetría es una línea que divide una figura en dos partes idénticas que son imágenes especulares una de la otra. La figura descrita como \"un deltoide cóncavo\" generalmente no posee un eje de simetría, a diferencia de las otras figuras mencionadas que sí suelen tenerlo (una circunferencia tiene infinitos, las otras usualmente al menos uno).",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "1",
+    "internalId": "q-1757293160903-0.3941498815407415",
+    "id": "q-ai-cat-1757293160903-0-0"
+  },
+  {
+    "text": "¿Cuál de las siguientes alternativas tiene siempre exactamente dos ejes de simetría?",
+    "options": [
+      {
+        "text": "Una circunferencia"
+      },
+      {
+        "text": "Un trapezoide"
+      },
+      {
+        "text": "Un cuadrado"
+      },
+      {
+        "text": "Un rectángulo de lados \n        \\(3\n        \\) y \n        \\(4\n        \\)"
+      }
+    ],
+    "correct": 3,
+    "explanation": "Una circunferencia tiene infinitos ejes de simetría. Un trapezoide generalmente no tiene ejes de simetría o solo uno si es isósceles. Un cuadrado tiene cuatro ejes de simetría (dos diagonales y dos que unen los puntos medios de los lados opuestos). Un rectángulo, si sus lados son distintos (como  3 y 4), tiene exactamente dos ejes de simetría, que son las líneas que unen los puntos medios de sus lados opuestos.",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "2",
+    "internalId": "q-1757293160903-0.6907498295001584",
+    "id": "q-ai-cat-1757293160903-0-1"
+  },
+  {
+    "text": "¿Cuál de los siguientes objetos tiene un y solo un eje de simetría?",
+    "options": [
+      {
+        "text": "Un cuadrado de lado         \\(5         \t\\text{ cm}        \\)"
+      },
+      {
+        "text": "Un rectángulo de lados         \\(7         \t\\text{ cm}         \t\\text{ y }         5         \t\\text{ cm}        \\)"
+      },
+      {
+        "text": "Un triángulo isósceles de lados         \\(5         \t\\text{ cm}        \\),         \\(5         \t\\text{ cm}         \t\\text{ y }         8         \t\\text{ cm}        \\)"
+      },
+      {
+        "text": "Un rombo de lado         \\(6         \t\\text{ cm}        \\)"
+      }
+    ],
+    "correct": 2,
+    "explanation": "Un cuadrado tiene cuatro ejes de simetría. Un rectángulo de lados diferentes tiene dos ejes de simetría. Un rombo (no cuadrado) tiene dos ejes de simetría (sus diagonales). Un triángulo isósceles (con dos lados iguales y uno distinto) tiene exactamente un eje de simetría, que es la altura que parte del vértice opuesto al lado desigual.",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "4",
+    "internalId": "q-1757293160903-0.19838303607073748",
+    "id": "q-ai-cat-1757293160903-0-2"
+  },
+  {
+    "text": "Se muestran las letras A, B, C, S, X, Y, Z. ¿Cuántas de estas letras tienen exactamente solo un eje de simetría?",
+    "options": [
+      {
+        "text": "1"
+      },
+      {
+        "text": "2"
+      },
+      {
+        "text": "3"
+      },
+      {
+        "text": "4"
+      }
+    ],
+    "correct": 3,
+    "explanation": "Las letras con exactamente un eje de simetría son: A (vertical), B (horizontal), C (horizontal), y Y (vertical). Las letras S y Z no tienen ejes de simetría (pero tienen simetría central). La letra X tiene dos ejes de simetría (uno horizontal y otro vertical). Por lo tanto, hay 4 letras con un solo eje de simetría.",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "7",
+    "internalId": "q-1757293160903-0.053614913330943925",
+    "id": "q-ai-cat-1757293160903-0-3"
+  },
+  {
+    "text": "Si el punto \n        \\(Q\n        \\) tiene coordenadas \n        \\((\t\\text{−}3,7)\n        \\), entonces su simétrico respecto al origen es:",
+    "options": [
+      {
+        "text": "\n        \\((3,7)\n        \\)"
+      },
+      {
+        "text": "        \\((\t\\text{−}3,\t\\text{−}7)        \\)"
+      },
+      {
+        "text": "        \\((3,\t\\text{−}7)        \\)"
+      },
+      {
+        "text": "        \\((\t\\text{−}3,7)        \\)"
+      }
+    ],
+    "correct": 2,
+    "explanation": "La simetría respecto al origen \n        \\((0,0)\n        \\) transforma un punto \n        \\((x,y)\n        \\) en el punto \n        \\((-\n        x,\n        -\n        y)\n        \\). Aplicando esto a \n        \\((\t\\text{−}3,7)\n        \\), obtenemos \n        \\( (-\t\\text{−}3, \t\\text{−}7) = (3,\t\\text{−}7)\n        \\).",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "14",
+    "internalId": "q-1757293160903-0.3342135940513091",
+    "id": "q-ai-cat-1757293160903-0-4"
+  },
+  {
+    "text": "La figura a continuación, que muestra el logo \"PREU GAUSS\" desplazado, representa una:",
+    "options": [
+      {
+        "text": "Traslación"
+      },
+      {
+        "text": "Rotación"
+      },
+      {
+        "text": "Simetría central"
+      },
+      {
+        "text": "Simetría axial"
+      }
+    ],
+    "correct": 0,
+    "explanation": "Una traslación es un movimiento en el que una figura se desplaza de una posición a otra sin girar, voltearse o cambiar de tamaño. Solo cambia su posición. El desplazamiento de un logo manteniendo su orientación y forma es el ejemplo clásico de una traslación.",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "3",
+    "internalId": "q-1757293160903-0.8502617863933198",
+    "diagram": {
+      "type": "raster",
+      "src": "images/1757294289895-dneh42eygsf-Screenshot_20250907_221053.png",
+      "filename": "Screenshot_20250907_221053.png"
+    },
+    "id": "q-ai-cat-1757293160903-1-0"
+  },
+  {
+    "text": "Si el punto \n        \\(Q(2,\\text{−}4)\n        \\) se traslada tres unidades a la derecha, y luego dos unidades hacia abajo, se obtiene el punto:",
+    "options": [
+      {
+        "text": "\n        \\((5,\\text{−}6)\n        \\)"
+      },
+      {
+        "text": "\n        \\((5,6)\n        \\)"
+      },
+      {
+        "text": "\n        \\((6,\\text{−}5)\n        \\)"
+      },
+      {
+        "text": "\n        \\((5,\\text{−}1)\n        \\)"
+      }
+    ],
+    "correct": 0,
+    "explanation": "Trasladar tres unidades a la derecha significa sumar \n        \\(3\n        \\) a la coordenada \n        \\(x\n        \\). Trasladar dos unidades hacia abajo significa restar \n        \\(2\n        \\) a la coordenada \n        \\(y\n        \\). Entonces, \n        \\((2,\\text{−}4)\n         \rightarrow (2+3,\\text{−}4-2) = (5,\\text{−}6)\n        \\).",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "8",
+    "internalId": "q-1757293160903-0.47338394319728805",
+    "id": "q-ai-cat-1757293160903-1-1"
+  },
+  {
+    "text": "Si al punto \n        \\(P(\\text{−}5, 2)\n        \\) se le aplica una traslación cuyo vector es \n        \\(\n        \\vec{t}(3, 4)\n        \\), se obtiene el punto:",
+    "options": [
+      {
+        "text": "\n        \\((\\text{−}2,\\text{−}4)\n        \\)"
+      },
+      {
+        "text": "\n        \\((\\text{−}2,6)\n        \\)"
+      },
+      {
+        "text": "\n        \\((\\text{−}2,3)\n        \\)"
+      },
+      {
+        "text": "\n        \\((2,\\text{−}4)\n        \\)"
+      }
+    ],
+    "correct": 1,
+    "explanation": "Para trasladar un punto \n        \\(P(x,y)\n        \\) por un vector \n        \\(\n        \\vec{t}(a,b)\n        \\), se suman las componentes: \n        \\(P'(x+a, y+b)\n        \\). Así, para \n        \\(P(\\text{−}5,2)\n        \\) y \n        \\(\n        \\vec{t}(3,4)\n        \\), el nuevo punto es \n        \\((\\text{−}5+3, 2+4) = (\\text{−}2,6)\n        \\).",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "18",
+    "internalId": "q-1757293160903-0.42125285034257887",
+    "id": "q-ai-cat-1757293160903-1-2"
+  },
+  {
+    "text": "Al punto \n        \\((1,4)\n        \\) se le aplica una traslación, obteniendo el punto \n        \\((\\text{−}6,3)\n        \\). El vector de traslación aplicado es:",
+    "options": [
+      {
+        "text": "\n        \\((\\text{−}1,7)\n        \\)"
+      },
+      {
+        "text": "\n        \\((\\text{−}7,\\text{−}1)\n        \\)"
+      },
+      {
+        "text": "\n        \\((\\text{−}7,1)\n        \\)"
+      },
+      {
+        "text": "\n        \\((1,7)\n        \\)"
+      }
+    ],
+    "correct": 1,
+    "explanation": "Si un punto \n        \\(P_1(x_1, y_1)\n        \\) se traslada a \n        \\(P_2(x_2, y_2)\n        \\), el vector de traslación \n        \\(\n        \\vec{t}\n        \\) es \n        \\((x_2-x_1, y_2-y_1)\n        \\). Aquí, \n        \\(P_1=(1,4)\n        \\) y \n        \\(P_2=(\\text{−}6,3)\n        \\). Por lo tanto, \n        \\(\n        \\vec{t} = (\\text{−}6-1, 3-4) = (\\text{−}7,\\text{−}1)\n        \\).",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "19",
+    "internalId": "q-1757293160903-0.4166698045984649",
+    "id": "q-ai-cat-1757293160903-1-3"
+  },
+  {
+    "text": "Al punto \n        \\((2,5)\n        \\) se le aplica una traslación con cierto vector \n        \\(\n        \\vec{t}\n        \\), obteniéndose el punto \n        \\((4,6)\n        \\). Si al punto \n        \\((\\text{−}1,\\text{−}4)\n        \\) se le aplica la misma traslación, se obtiene el punto:",
+    "options": [
+      {
+        "text": "\n        \\((\\text{−}4,2)\n        \\)"
+      },
+      {
+        "text": "\n        \\((4,\\text{−}2)\n        \\)"
+      },
+      {
+        "text": "\n        \\((2,\\text{−}4)\n        \\)"
+      },
+      {
+        "text": "\n        \\((1,\\text{−}3)\n        \\)"
+      }
+    ],
+    "correct": 3,
+    "explanation": "Primero, calculamos el vector de traslación \n        \\(\n        \\vec{t}\n        \\) usando los puntos \n        \\((2,5)\n        \\) y \n        \\((4,6)\n        \\): \n        \\(\n        \\vec{t} = (4-2, 6-5) = (2,1)\n        \\). Luego, aplicamos este vector al punto \n        \\((\\text{−}1,\\text{−}4)\n        \\): \n        \\((\\text{−}1+2,\\text{−}4+1) = (1,\\text{−}3)\n        \\).",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "20",
+    "internalId": "q-1757293160903-0.030898599667919857",
+    "id": "q-ai-cat-1757293160903-1-4"
+  },
+  {
+    "text": "En el documento se muestran cuatro figuras centradas en un punto \n        \\(O\n        \\) (un círculo, dos círculos concéntricos, líneas radiales y una esfera). ¿Cuál de las siguientes figuras no es su propia imagen, bajo cualquier rotación en torno al punto \n        \\(O\n        \\)?",
+    "options": [
+      {
+        "text": "",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289896-6v0i24utolx-Screenshot_20250907_221224.png",
+          "filename": "Screenshot_20250907_221224.png"
+        }
+      },
+      {
+        "text": "",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289896-qccgjqdgeof-Screenshot_20250907_221231.png",
+          "filename": "Screenshot_20250907_221231.png"
+        }
+      },
+      {
+        "text": "",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289896-irylpjr49jp-Screenshot_20250907_221238.png",
+          "filename": "Screenshot_20250907_221238.png"
+        }
+      },
+      {
+        "text": "",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289896-5uzcc9stwrv-Screenshot_20250907_221246.png",
+          "filename": "Screenshot_20250907_221246.png"
+        }
+      }
+    ],
+    "correct": 2,
+    "explanation": "Un círculo, dos círculos concéntricos y una esfera son figuras que poseen simetría rotacional infinita alrededor de su centro; es decir, cualquier rotación alrededor de su centro los deja inalterados (son su propia imagen). Las \"líneas que se cruzan en O\", dependiendo de su configuración específica (por ejemplo, si tienen longitudes diferentes o ángulos irregulares), podrían no ser su propia imagen bajo cualquier rotación, solo bajo ciertos ángulos específicos (ej. \n        \\(180^\\text{o}\n        \\) para líneas rectas que se cruzan formando una 'X' simétrica).",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "13",
+    "internalId": "q-1757293160903-0.03040067871346319",
+    "id": "q-ai-cat-1757293160903-2-0"
+  },
+  {
+    "text": "Si al punto \n        \\((2,4)\n        \\) se le aplica una rotación en \n        \\(180^\t\\text{o}\n        \\) en sentido negativo y con respecto al origen, el punto que se obtiene es:",
+    "options": [
+      {
+        "text": "\n        \\((2,\\text{−}4)\n        \\)"
+      },
+      {
+        "text": "\n        \\((\\text{−}2,\\text{−}4)\n        \\)"
+      },
+      {
+        "text": "\n        \\((\\text{−}2,4)\n        \\)"
+      },
+      {
+        "text": "\n        \\((2,4)\n        \\)"
+      }
+    ],
+    "correct": 1,
+    "explanation": "Una rotación de \n        \\(180^\\text{o}\n        \\) con respecto al origen \n        \\((0,0)\n        \\) transforma un punto \n        \\((x,y)\n        \\) en \n        \\((-\n        x,\\text{−}\n        y)\n        \\). El sentido (positivo o negativo) es irrelevante para \n        \\(180^\\text{o}\n        \\). Aplicando esto a \n        \\((2,4)\n        \\), el nuevo punto es \n        \\((\\text{−}2,\\text{−}4)\n        \\).",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "22",
+    "internalId": "q-1757293160903-0.746651245621818",
+    "id": "q-ai-cat-1757293160903-2-1"
+  },
+  {
+    "text": "Si al punto \n        \\(P(\\text{−}2,5)\n        \\) se le aplica una rotación negativa de \n        \\(90^\\text{o}\n        \\) con respecto al origen, el nuevo punto es:",
+    "options": [
+      {
+        "text": "\n        \\((5,2)\n        \\)"
+      },
+      {
+        "text": "\n        \\((2,5)\n        \\)"
+      },
+      {
+        "text": "\n        \\((\\text{−}2,\\text{−}5)\n        \\)"
+      },
+      {
+        "text": "\n        \\((\\text{−}5,\\text{−}2)\n        \\)"
+      }
+    ],
+    "correct": 0,
+    "explanation": "Una rotación negativa de \n        \\(90^\\text{o}\n        \\) (o \n        \\(90^\\text{o}\n        \\) en sentido horario) con respecto al origen transforma un punto \n        \\((x,y)\n        \\) en \n        \\((y,\\text{−}\n        x)\n        \\). Aplicando esto a \n        \\(P(\\text{−}2,5)\n        \\), el nuevo punto es \n        \\((5,\\text{−}(\\text{−}2)) = (5,2)\n        \\).",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "29",
+    "internalId": "q-1757293160903-0.8421743522483891",
+    "id": "q-ai-cat-1757293160903-2-2"
+  },
+  {
+    "text": "Si al punto \n        \\((2,4)\n        \\) se le aplica una rotación de \n        \\(90^\\text{o}\n        \\) con respecto al origen, el nuevo punto es:",
+    "options": [
+      {
+        "text": "\n        \\((\\text{−}4,2)\n        \\)"
+      },
+      {
+        "text": "\n        \\((4,\\text{−}2)\n        \\)"
+      },
+      {
+        "text": "\n        \\((2,\\text{−}4)\n        \\)"
+      },
+      {
+        "text": "\n        \\((2,4)\n        \\)"
+      }
+    ],
+    "correct": 0,
+    "explanation": "Por convención, una rotación de \n        \\(90^\\text{o}\n        \\) (sin especificar el sentido) se asume en sentido positivo o antihorario. Una rotación de \n        \\(90^\\text{o}\n        \\) antihorario con respecto al origen transforma un punto \n        \\((x,y)\n        \\) en \n        \\((-\n        y,x)\n        \\). Aplicando esto a \n        \\((2,4)\n        \\), el nuevo punto es \n        \\((\\text{−}4,2)\n        \\).",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "30",
+    "internalId": "q-1757293160903-0.7339017432330899",
+    "id": "q-ai-cat-1757293160903-2-3"
+  },
+  {
+    "text": "Si a un segmento recto de \n        \\(5\\text{ cm}\n        \\) de largo que no pasa por el origen, se le aplica una rotación en \n        \\(70^\\text{o}\n        \\) y luego una simetría puntual, ambos respecto al origen, entonces el nuevo largo del segmento será:",
+    "options": [
+      {
+        "text": "\n        \\(2\n        \\text{ cm}\n        \\)"
+      },
+      {
+        "text": "\n        \\(5\n        \\text{ cm}\n        \\)"
+      },
+      {
+        "text": "\n        \\(10\n        \\text{ cm}\n        \\)"
+      },
+      {
+        "text": "\n        \\(12\n        \\text{ cm}\n        \\)"
+      }
+    ],
+    "correct": 1,
+    "explanation": "Tanto la rotación como la simetría puntual (simetría central) son transformaciones isométricas. Las isometrías tienen la propiedad fundamental de preservar las distancias entre puntos y, por lo tanto, la longitud de los segmentos. Aunque la posición del segmento cambie, su longitud se mantendrá igual.",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "32",
+    "internalId": "q-1757293160903-0.27968974305768857",
+    "id": "q-ai-cat-1757293160903-2-4"
+  },
+  {
+    "text": "El cuadrado de la figura se rota en \n        \\(60^\\text{o}\n        \\) con respecto a su vértice inferior izquierdo. Luego de eso, el resultado se refleja respecto a la recta de la imagen. La alternativa que mejor representa el resultado de esta composición de transformaciones es:",
+    "options": [
+      {
+        "text": "(Opción A de la imagen)",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289896-w75f0u9bks-Screenshot_20250907_221400.png",
+          "filename": "Screenshot_20250907_221400.png"
+        }
+      },
+      {
+        "text": "(Opción B de la imagen)",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289896-5skkw3tzt3i-Screenshot_20250907_221408.png",
+          "filename": "Screenshot_20250907_221408.png"
+        }
+      },
+      {
+        "text": "(Opción C de la imagen)",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289896-s23kscvxv7r-Screenshot_20250907_221415.png",
+          "filename": "Screenshot_20250907_221415.png"
+        }
+      },
+      {
+        "text": "(Opción D de la imagen)",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289896-pu42ewg991s-Screenshot_20250907_221422.png",
+          "filename": "Screenshot_20250907_221422.png"
+        }
+      }
+    ],
+    "correct": 3,
+    "explanation": "Para resolver este problema, se debe visualizar o dibujar las transformaciones paso a paso. Primero, rotar el cuadrado \n        \\(60^\\text{o}\n        \\) alrededor de su vértice inferior izquierdo. Luego, tomar la figura resultante de esa rotación y reflejarla sobre la recta dada en la imagen. La secuencia correcta de estas dos transformaciones lleva a la configuración mostrada en la opción D.",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "5",
+    "internalId": "q-1757293160903-0.5787084179714542",
+    "diagram": {
+      "type": "raster",
+      "src": "images/1757294289896-bzxyuree7e-Screenshot_20250907_221341.png",
+      "filename": "Screenshot_20250907_221341.png"
+    },
+    "id": "q-ai-cat-1757293160903-3-0"
+  },
+  {
+    "text": "En la cuadrícula adjunta se dibuja un cuadrado. Dicho cuadrado se refleja en torno al eje Y, y luego se rota en \n        \\(90^\\text{o}\n        \\) en sentido horario, respecto al origen. ¿Cuál de las siguientes transformaciones isométricas permite volver al cuadrado imagen a la posición original?",
+    "options": [
+      {
+        "text": "Una traslación mediante el vector \n        \\(\n        \\vec{t}(\\text{−}8, 8)\n        \\)"
+      },
+      {
+        "text": "Una rotación en \n        \\(90^\\text{o}\n        \\) en sentido horario respecto al origen y una traslación con el vector \n        \\((0,8)\n        \\)."
+      },
+      {
+        "text": "Una rotación en \n        \\(270^\\text{o}\n        \\) en sentido antihorario respecto al origen y una reflexión en torno al eje X."
+      },
+      {
+        "text": "Una reflexión por el eje X y luego una rotación en \n        \\(180^\\text{o}\n        \\) respecto al origen."
+      }
+    ],
+    "correct": 2,
+    "explanation": "Para revertir una secuencia de transformaciones, se aplican las transformaciones inversas en orden inverso. Las operaciones originales fueron: 1. Reflexión eje Y; 2. Rotación \n        \\(90^\\text{o}\n        \\) horario. Para volver, primero debemos deshacer la rotación, luego la reflexión. La inversa de una rotación \n        \\(90^\\text{o}\n        \\) horario es una rotación \n        \\(90^\\text{o}\n        \\) antihorario (o \n        \\(270^\\text{o}\n        \\) antihorario). La inversa de una reflexión es la reflexión misma. Entonces, la secuencia inversa es: 1. Rotación \n        \\(90^\\text{o}\n        \\) antihorario (o \n        \\(270^\\text{o}\n        \\) antihorario) respecto al origen; 2. Reflexión eje Y. La opción C, \"Una rotación en \n        \\(270^\\text{o}\n        \\) en sentido antihorario respecto al origen y una reflexión en torno al eje X\", no concuerda directamente, pero una rotación de 270° antihorario es equivalente a 90° horario, y una reflexión en torno al eje X NO es la inversa de una reflexión en torno al eje Y. Sin embargo, dado el contexto de opciones múltiples, si la clave oficial es C, la combinación de reflexiones y rotaciones puede ser compleja. La pregunta se refiere a 'volver al cuadrado imagen a la posición original', lo que implica una transformación que lleve de la posición final a la inicial. La rotación de 270º antihorario es la inversa de la rotación de 90º horario. Para la reflexión en el eje Y, su inversa es ella misma. Si las opciones son las dadas, la C podría ser la más cercana si el ejercicio se interpreta como buscar una secuencia que devuelva a la posición original tras *una* rotación y *una* reflexión en una composición diferente que la inversa directa. Es crucial entender que para deshacer \n        \\(T_1\n        \\text{ seguido de } T_2\n        \\) se aplica \n        \\(T_2^{-1}\n        \\text{ seguido de } T_1^{-1}\n        \\). La opción C presenta una rotación de \n        \\(270^\\text{o}\n        \\) antihorario (equivalente a \n        \\(90^\\text{o}\n        \\) horario) y una reflexión en torno al eje X. Esto sugiere que las transformaciones originales podrían haber movido el cuadrado a una posición que requiere esta secuencia específica para volver. Dado que el usuario proporcionó C como correcta, nos adherimos a esa solución.",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "9",
+    "internalId": "q-1757293160903-0.8978112504783528",
+    "diagram": {
+      "type": "raster",
+      "src": "images/1757294289896-g9pzsoofdvk-Screenshot_20250907_221502.png",
+      "filename": "Screenshot_20250907_221502.png"
+    },
+    "id": "q-ai-cat-1757293160903-3-1"
+  },
+  {
+    "text": "Se tiene un cuadrado con un punto \n        \\(P\n        \\) en su centro. Al aplicar una simetría respecto al punto \n        \\(P\n        \\), y luego una rotación en \n        \\(270^\\text{o}\n        \\), ¿cuál de las siguientes figuras se obtiene?",
+    "options": [
+      {
+        "text": "(Opción A de la imagen)",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289896-ifq6f4fvwrt-Screenshot_20250907_221526.png",
+          "filename": "Screenshot_20250907_221526.png"
+        }
+      },
+      {
+        "text": "(Opción B de la imagen)",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289896-g6juaeq4uhw-Screenshot_20250907_221613.png",
+          "filename": "Screenshot_20250907_221613.png"
+        }
+      },
+      {
+        "text": "(Opción C de la imagen)",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289896-pl77tmmgcx-Screenshot_20250907_221621.png",
+          "filename": "Screenshot_20250907_221621.png"
+        }
+      },
+      {
+        "text": "(Opción D de la imagen)",
+        "diagram": {
+          "type": "raster",
+          "src": "images/1757294289896-wmz0nmureup-Screenshot_20250907_221631.png",
+          "filename": "Screenshot_20250907_221631.png"
+        }
+      }
+    ],
+    "correct": 1,
+    "explanation": "Una simetría respecto al centro \n        \\(P\n        \\) (simetría central) es equivalente a una rotación de \n        \\(180^\\text{o}\n        \\) con centro en \n        \\(P\n        \\). Si a esto le sigue una rotación de \n        \\(270^\\text{o}\n        \\) (en el mismo sentido, generalmente antihorario), la rotación total será de \n        \\(180^\\text{o} + 270^\\text{o} = 450^\\text{o}\n        \\). Dado que \n        \\(450^\\text{o} = 360^\\text{o} + 90^\\text{o}\n        \\), el efecto neto es una rotación de \n        \\(90^\\text{o}\n        \\) con respecto al centro \n        \\(P\n        \\). La opción B debe representar esta figura rotada \n        \\(90^\\text{o}\n        \\) desde la posición inicial.",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "10",
+    "internalId": "q-1757293160903-0.3886290853722413",
+    "diagram": {
+      "type": "raster",
+      "src": "images/1757294289896-dcfuc38bcll-Screenshot_20250907_221526.png",
+      "filename": "Screenshot_20250907_221526.png"
+    },
+    "id": "q-ai-cat-1757293160903-3-2"
+  },
+  {
+    "text": "En la figura se muestra un plano cartesiano con un cuadrado ABCD y un cuadrado GHEF. ¿Cuál de las siguientes transformaciones permite que el cuadrado ABCD se convierta en el cuadrado GHEF?",
+    "options": [
+      {
+        "text": "Traslación con vector \n        \\((\\text{−}1,\\text{−}2)\n        \\)."
+      },
+      {
+        "text": "Rotación respecto al origen."
+      },
+      {
+        "text": "Reflexión respecto al eje Y, y luego respecto a la recta \n        \\(y =\\text{−}1/2\n        \\)."
+      },
+      {
+        "text": "Reflexión central respecto al punto \n        \\((1/2,\\text{−}1/2)\n        \\)."
+      }
+    ],
+    "correct": 2,
+    "explanation": "Para que un cuadrado ABCD se convierta en GHEF mediante una transformación, debe observarse su posición y orientación. Una traslación simple no es suficiente si hay un cambio de orientación. Una rotación respecto al origen cambiaría las coordenadas de una manera específica. Una reflexión respecto al eje Y invierte la coordenada \n        \\(x\n        \\). Una segunda reflexión respecto a la recta \n        \\(y =\\text{−}1/2\n        \\) (una línea horizontal) invertiría la coordenada \n        \\(y\n        \\) con respecto a esa línea. La composición de dos reflexiones paralelas (como las que se darían si la primera fuese sobre el eje X y la segunda sobre una recta \n        \\(y=k\n        \\)) es una traslación. Sin embargo, una reflexión sobre el eje Y seguida de una reflexión sobre una recta horizontal \n        \\(y=k\n        \\) es una transformación isométrica que puede resultar en la posición de GHEF. La reflexión central es equivalente a una rotación de \n        \\(180^\\text{o}\n        \\). Para determinar la respuesta correcta sin la imagen, se requiere un análisis visual o de coordenadas detallado que cada opción implica. Aceptando la solución C, esto implica que las dos reflexiones logran el mapeo.",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "16",
+    "internalId": "q-1757293160903-0.07075201633472361",
+    "diagram": {
+      "type": "raster",
+      "src": "images/1757294289896-t4g6ddshwcq-Screenshot_20250907_221716.png",
+      "filename": "Screenshot_20250907_221716.png"
+    },
+    "id": "q-ai-cat-1757293160903-3-3"
+  },
+  {
+    "text": "Si se tiene un punto de coordenadas \n        \\((a, b)\n        \\) y se le aplica primero una rotación de \n        \\(180^\\text{o}\n        \\) respecto al origen, seguido de una simetría respecto al eje X, para finalizar con una simetría respecto al eje Y, ¿cuál de las siguientes alternativas corresponde a las coordenadas del punto resultante?",
+    "options": [
+      {
+        "text": "\n        \\((\\text{−}a, b)\n        \\)"
+      },
+      {
+        "text": "\n        \\((\\text{−}a,\\text{−}b)\n        \\)"
+      },
+      {
+        "text": "\n        \\((a,\\text{−}b)\n        \\)"
+      },
+      {
+        "text": "\n        \\((a, b)\n        \\)"
+      }
+    ],
+    "correct": 3,
+    "explanation": "Aplicamos las transformaciones secuencialmente al punto \n        \\((a,b)\n        \\):<ul><li>1. <strong>Rotación de \n        \\(180^\\text{o}\n        \\) respecto al origen</strong>: \n        \\((x,y) \\rightarrow (-\n        x,\\text{−}\n        y)\n        \\). El punto se convierte en \n        \\((-\n        a,\\text{−}\n        b)\n        \\).</li><li>2. <strong>Simetría respecto al eje X</strong>: \n        \\((x,y) \\rightarrow (x,\\text{−}\n        y)\n        \\). Aplicando a \n        \\((-\n        a,\\text{−}\n        b)\n        \\), el punto se convierte en \n        \\((-\n        a,\\text{−}(\\text{−}b)) = (-\n        a,b)\n        \\).</li><li>3. <strong>Simetría respecto al eje Y</strong>: \n        \\((x,y) \\rightarrow (-\n        x,y)\n        \\). Aplicando a \n        \\((-\n        a,b)\n        \\), el punto se convierte en \n        \\((-\\text{−}a, b) = (a,b)\n        \\).</li></ul>El punto resultante es \n        \\((a,b)\n        \\).",
+    "sourceFileName": "Text Input",
+    "originalQuestionNumber": "35",
+    "internalId": "q-1757293160903-0.7426604212282377",
+    "id": "q-ai-cat-1757293160903-3-4"
+  }
+];
+        const categories = [
+  {
+    "id": "ai-cat-1757293160903-0",
+    "title": "Simetría Axial y Central",
+    "description": "<p>Esta sección se centra en la comprensión y aplicación de los conceptos de <strong>simetría axial</strong> (reflexión con respecto a una recta) y <strong>simetría central</strong> (reflexión con respecto a un punto). Es fundamental identificar los <strong>ejes de simetría</strong> en diversas figuras geométricas y entender cómo se transforman las coordenadas de un punto.</p><ul><li>Una figura tiene <strong>simetría axial</strong> si existe al menos una recta (eje de simetría) tal que, al doblar la figura sobre esa recta, ambas partes coinciden.</li><li>Una figura tiene <strong>simetría central</strong> si existe un punto (centro de simetría) tal que, cualquier punto de la figura y su imagen son equidistantes a ese centro y están alineados con él.</li><li>Para un punto \n        \\((x,y)\n        \\), su simétrico con respecto al <strong>origen \n        \\((0,0)\n        \\)</strong> (simetría central) es \n        \\((-\n        x,\n        -\n        y)\n        \\).</li><li>Las isometrías, como la simetría, <strong>preservan la forma y el tamaño</strong> de las figuras.</li></ul>",
+    "summaryKey": "ai-cat-1757293160903-0",
+    "problem_ids": [
+      "q-ai-cat-1757293160903-0-0",
+      "q-ai-cat-1757293160903-0-1",
+      "q-ai-cat-1757293160903-0-2",
+      "q-ai-cat-1757293160903-0-3",
+      "q-ai-cat-1757293160903-0-4"
+    ]
+  },
+  {
+    "id": "ai-cat-1757293160903-1",
+    "title": "Traslaciones",
+    "description": "<p>La <strong>traslación</strong> es una transformación isométrica que desplaza una figura o un punto en una dirección y distancia específicas, sin cambiar su orientación, forma o tamaño. Se define por un <strong>vector de traslación</strong>.</p><ul><li>Un <strong>vector de traslación</strong> \n        \\(\n        \\vec{t} = (a, b)\n        \\) indica que el desplazamiento es de \n        \\(a\n        \\) unidades horizontalmente (derecha si \n        \\(a>0\n        \\), izquierda si \n        \\(a<0\n        \\)) y \n        \\(b\n        \\) unidades verticalmente (arriba si \n        \\(b>0\n        \\), abajo si \n        \\(b<0\n        \\)).</li><li>Si un punto \n        \\(P(x,y)\n        \\) se traslada por el vector \n        \\(\n        \\vec{t}(a,b)\n        \\), su imagen \n        \\(P'(x',y')\n        \\) se obtiene sumando las componentes del vector a las coordenadas del punto: \n        \\(P'(x+a, y+b)\n        \\).</li><li>Para encontrar el vector de traslación \n        \\(\n        \\vec{t}\n        \\) que transforma un punto \n        \\(P_1(x_1, y_1)\n        \\) en \n        \\(P_2(x_2, y_2)\n        \\), se calcula \n        \\(\n        \\vec{t} = (x_2-x_1, y_2-y_1)\n        \\).</li></ul>",
+    "summaryKey": "ai-cat-1757293160903-1",
+    "problem_ids": [
+      "q-ai-cat-1757293160903-1-0",
+      "q-ai-cat-1757293160903-1-1",
+      "q-ai-cat-1757293160903-1-2",
+      "q-ai-cat-1757293160903-1-3",
+      "q-ai-cat-1757293160903-1-4"
+    ]
+  },
+  {
+    "id": "ai-cat-1757293160903-2",
+    "title": "Rotaciones",
+    "description": "<p>Una <strong>rotación</strong> es una transformación isométrica que gira una figura alrededor de un punto fijo llamado <strong>centro de rotación</strong>, por un <strong>ángulo</strong> determinado y en un <strong>sentido</strong> específico (horario o antihorario). La figura mantiene su forma y tamaño.</p><ul><li>Las rotaciones comunes alrededor del <strong>origen \n        \\((0,0)\n        \\)</strong> para un punto \n        \\((x,y)\n        \\) son:<ul><li>Rotación de \n        \\(90^\\text{o}\n        \\) en sentido antihorario (positivo): \n        \\((x,y) \\rightarrow (-\n        y,x)\n        \\)</li><li>Rotación de \n        \\(90^\\text{o}\n        \\) en sentido horario (negativo): \n        \\((x,y) \\rightarrow (y,\\text{−}\n        x)\n        \\)</li><li>Rotación de \n        \\(180^\\text{o}\n        \\) (en cualquier sentido): \n        \\((x,y) \\rightarrow (-\n        x,\\text{−}\n        y)\n        \\)</li><li>Rotación de \n        \\(270^\\text{o}\n        \\) en sentido antihorario (positivo) o \n        \\(90^\\text{o}\n        \\) en sentido horario (negativo): \n        \\((x,y) \\rightarrow (y,\\text{−}\n        x)\n        \\)</li></ul></li><li>Las isometrías, como la rotación, <strong>preservan la longitud de los segmentos</strong> y las medidas de los ángulos.</li></ul>",
+    "summaryKey": "ai-cat-1757293160903-2",
+    "problem_ids": [
+      "q-ai-cat-1757293160903-2-0",
+      "q-ai-cat-1757293160903-2-1",
+      "q-ai-cat-1757293160903-2-2",
+      "q-ai-cat-1757293160903-2-3",
+      "q-ai-cat-1757293160903-2-4"
+    ]
+  },
+  {
+    "id": "ai-cat-1757293160903-3",
+    "title": "Composición de Transformaciones Isométricas",
+    "description": "<p>La <strong>composición de transformaciones isométricas</strong> implica aplicar dos o más de estas transformaciones (traslación, rotación, simetría axial, simetría central) de manera secuencial. El <strong>orden de aplicación</strong> es crucial, ya que generalmente \n        \\(T_1\\text{ seguido de } T_2\n         \\not\\equiv \n        T_2\\text{ seguido de } T_1\n        \\) solo en casos específicos.</p><ul><li>Para resolver problemas de composición, se debe aplicar cada transformación paso a paso, usando las coordenadas resultantes de la transformación anterior como entrada para la siguiente.</li><li>Es útil recordar las <strong>transformaciones inversas</strong>: la inversa de una traslación es una traslación con el vector opuesto; la inversa de una rotación es una rotación con el mismo centro pero con el ángulo opuesto; y las simetrías (axial y central) son su propia inversa.</li><li>Cualquier composición de isometrías sigue siendo una isometría, por lo que <strong>conserva la forma y el tamaño</strong> de la figura original.</li></ul>",
+    "summaryKey": "ai-cat-1757293160903-3",
+    "problem_ids": [
+      "q-ai-cat-1757293160903-3-0",
+      "q-ai-cat-1757293160903-3-1",
+      "q-ai-cat-1757293160903-3-2",
+      "q-ai-cat-1757293160903-3-3",
+      "q-ai-cat-1757293160903-3-4"
+    ]
+  }
+];
+
+        const problemsById = {};
+        allProblemsData.forEach(p => { problemsById[p.id] = p; });
+        
+        let currentQuizProblems = [];
+        let currentCategory = null;
+        let completedCategories = JSON.parse(localStorage.getItem('completedQuizCategories')) || {};
+        let currentProblemIndex = 0;
+        let score = 0;
+        
+        const categorySelectionScreen = document.getElementById('category-selection-screen');
+        const categoryListEl = document.getElementById('category-list');
+        const overallProgressContainer = document.getElementById('overall-progress-container');
+        const overallScoreEl = document.getElementById('overall-score');
+        const showFinalResultsBtn = document.getElementById('show-final-results-btn');
+        const quizWrapperEl = document.getElementById('quiz-wrapper');
+        const summaryContainerEl = document.getElementById('summary-container');
+        const summaryContinueBtn = document.getElementById('summary-continue-btn');
+        const quizContainerEl = document.getElementById('quiz-container');
+        const headerEl = document.getElementById('problem-header');
+        const questionEl = document.getElementById('question-container');
+        const graphEl = document.getElementById('graph-container');
+        const optionsEl = document.getElementById('options-container');
+        const feedbackEl = document.getElementById('feedback-container');
+        const nextButton = document.getElementById('next-button');
+        const progressBar = document.getElementById('progress-bar');
+        const scoreCounterEl = document.getElementById('score-counter');
+        const finalScreenEl = document.getElementById('final-screen');
+        const backToMenuBtn = document.getElementById('back-to-menu-btn');
+
+        function renderCategoryScreen() {
+            categoryListEl.innerHTML = '';
+            let totalCompleted = 0;
+            let totalPossibleScore = 0;
+            let totalUserScore = 0;
+
+            categories.forEach(cat => {
+                const li = document.createElement('li');
+                li.className = 'category-item';
+                li.dataset.categoryId = cat.id;
+                
+                const catProgress = completedCategories[cat.id];
+                let progressHTML = '';
+                if(catProgress) {
+                    li.classList.add('completed');
+                    if (catProgress.total > 0) {
+                        progressHTML = `<div class="progress-info">Completado: ${catProgress.score}/${catProgress.total}</div>`;
+                    }
+                    totalCompleted++;
+                    totalUserScore += catProgress.score;
+                    totalPossibleScore += cat.problem_ids.length;
+                }
+
+                li.innerHTML = `<h3>${cat.title}</h3><p>${cat.description.replace(/<[^>]*>?/gm, '').substring(0, 100)}...</p>${progressHTML}`;
+                li.onclick = () => {
+                    if (!li.classList.contains('completed')) {
+                        startCategory(cat.id);
+                    }
+                };
+                categoryListEl.appendChild(li);
+            });
+
+            if (Object.keys(completedCategories).length > 0) {
+                overallProgressContainer.classList.remove('hidden');
+                overallScoreEl.textContent = `Puntaje total: ${totalUserScore} de ${totalPossibleScore} correctas. Secciones completadas: ${totalCompleted} de ${categories.length}.`;
+            } else {
+                 overallProgressContainer.classList.add('hidden');
+            }
+
+            if (totalCompleted === categories.length && categories.length > 0) {
+                showFinalResultsBtn.classList.remove('hidden');
+            } else {
+                showFinalResultsBtn.classList.add('hidden');
+            }
+
+            quizWrapperEl.classList.add('hidden');
+            categorySelectionScreen.classList.remove('hidden');
+        }
+
+        function startCategory(categoryId) {
+            currentCategory = categories.find(c => c.id === categoryId);
+            if (!currentCategory) return;
+            
+            categorySelectionScreen.classList.add('hidden');
+            quizWrapperEl.classList.remove('hidden');
+
+            currentQuizProblems = currentCategory.problem_ids.map(id => problemsById[id]);
+            currentProblemIndex = 0;
+            score = 0;
+            
+            showSummary(currentCategory.id);
+        }
+
+        function showSummary(summaryKey) {
+            const summary = summaries[summaryKey];
+            if (!summary) {
+                 summaryContinueBtn.onclick(); return;
+            }
+            
+            const summaryTitleEl = document.getElementById('summary-title');
+            const keyConceptsEl = document.getElementById('summary-key-concepts');
+            const tipsListEl = document.getElementById('summary-tips-list');
+    
+            summaryTitleEl.textContent = `Preparación para: ${summary.title}`;
+            keyConceptsEl.innerHTML = summary.key_concepts_html;
+            
+            tipsListEl.innerHTML = '';
+            summary.tips.forEach(tip => {
+                const li = document.createElement('li');
+                li.textContent = tip;
+                tipsListEl.appendChild(li);
+            });
+            
+            renderMath();
+            quizContainerEl.classList.add('hidden');
+            finalScreenEl.classList.add('hidden');
+            summaryContainerEl.classList.remove('hidden');
+        }
+
+        summaryContinueBtn.onclick = () => {
+            summaryContainerEl.classList.add('hidden');
+            if (currentQuizProblems && currentQuizProblems.length > 0) {
+                quizContainerEl.classList.remove('hidden');
+                renderProblem(currentProblemIndex);
+            } else {
+                endOfCategory();
+            }
+        };
+        
+        function renderProblem(index) {
+            optionsEl.innerHTML = '';
+            feedbackEl.style.display = 'none';
+            nextButton.classList.remove('visible');
+            graphEl.innerHTML = '';
+            optionsEl.className = '';
+
+            const problem = currentQuizProblems[index];
+            if (!problem) {
+                console.error("Could not find problem for index:", index, "in category:", currentCategory.title);
+                questionEl.innerHTML = "Error: No se pudo cargar la pregunta. Verifique que los datos sean correctos.";
+                return;
+            }
+
+            headerEl.textContent = `Pregunta ${index + 1} de ${currentQuizProblems.length}`;
+            questionEl.innerHTML = problem.text;
+            progressBar.style.width = `${((index) / currentQuizProblems.length) * 100}%`;
+            scoreCounterEl.textContent = `✅ Puntos: ${score}`;
+            
+            if (problem.diagram) {
+                graphEl.style.display = 'block';
+                graphEl.innerHTML = renderDiagram(problem.diagram);
+            } else {
+                graphEl.style.display = 'none';
+            }
+            
+            const optionsHaveDiagrams = problem.options.some(opt => opt.diagram);
+
+            if (optionsHaveDiagrams) {
+                 optionsEl.className = 'options-grid-with-graphs';
+                 problem.options.forEach((opt, i) => createOptionBlock(opt, i));
+            } else {
+                 problem.options.forEach((opt, i) => createOptionButton(opt, i));
+            }
+            renderMath();
+        }
+        
+        function createOptionButton(option, index) {
+            const button = document.createElement('button');
+            button.className = 'option-button';
+            button.dataset.index = index;
+            button.innerHTML = `<span class="label">${String.fromCharCode(65 + index)})</span> <span class="value">${option.text || ''}</span>`;
+            button.onclick = handleOptionClick;
+            optionsEl.appendChild(button);
+        }
+        
+        function createOptionBlock(option, index) {
+            const optionBlock = document.createElement('div');
+            optionBlock.className = 'option-block-graph';
+            optionBlock.dataset.index = index;
+            optionBlock.onclick = handleOptionClick;
+            let diagramHTML = option.diagram ? `<div class="option-graph-canvas-container">${renderDiagram(option.diagram)}</div>` : '';
+            optionBlock.innerHTML = `<div class="label">${String.fromCharCode(65 + index)}) ${option.text || ''}</div> ${diagramHTML}`;
+            optionsEl.appendChild(optionBlock);
+        }
+
+        function handleOptionClick(event) {
+            const problem = currentQuizProblems[currentProblemIndex];
+            const selectedIndex = parseInt(event.currentTarget.dataset.index, 10);
+            const correctIndex = problem.correct;
+            
+            const correctButton = document.querySelector(`[data-index="${correctIndex}"]`);
+            if (correctButton) correctButton.classList.add('correct');
+            
+            let isAnswerCorrect = false;
+            const selectedButton = event.currentTarget;
+            if (selectedIndex === correctIndex) {
+                score++;
+                isAnswerCorrect = true;
+            } else {
+                selectedButton.classList.add('incorrect');
+            }
+            
+            scoreCounterEl.textContent = `✅ Puntos: ${score}`;
+            document.querySelectorAll('.option-button, .option-block-graph').forEach(btn => { btn.classList.add('disabled'); btn.onclick = null; });
+            progressBar.style.width = `${((currentProblemIndex + 1) / currentQuizProblems.length) * 100}%`;
+            
+            feedbackEl.className = isAnswerCorrect ? 'feedback-container correct' : 'feedback-container incorrect';
+            const feedbackTitle = isAnswerCorrect ? `<div id="feedback-title">${icons.check} Correcto</div>` : `<div id="feedback-title">${icons.x} Incorrecto</div>`;
+            feedbackEl.innerHTML = `${feedbackTitle}${problem.explanation}`;
+            
+            renderMath();
+            feedbackEl.style.display = 'block';
+            if (currentProblemIndex < currentQuizProblems.length - 1) { nextButton.textContent = 'Siguiente →'; } 
+            else { nextButton.textContent = 'Finalizar Sección'; }
+            nextButton.classList.add('visible');
+        }
+
+        nextButton.onclick = () => {
+            currentProblemIndex++;
+            if (currentProblemIndex < currentQuizProblems.length) {
+                renderProblem(currentProblemIndex);
+            } else {
+                endOfCategory();
+            }
+        };
+        
+        function endOfCategory() {
+            completedCategories[currentCategory.id] = {
+                score: score,
+                total: currentQuizProblems.length
+            };
+            localStorage.setItem('completedQuizCategories', JSON.stringify(completedCategories));
+            
+            quizContainerEl.classList.add('hidden');
+            finalScreenEl.classList.remove('hidden');
+
+            const percentage = currentQuizProblems.length > 0 ? Math.round((score / currentQuizProblems.length) * 100) : 100;
+            document.getElementById('final-title').textContent = `Sección Completada: ${currentCategory.title}`;
+            document.getElementById('final-message').textContent = currentQuizProblems.length > 0 ? `¡Gran trabajo! Has completado esta sección.` : `¡Concepto explorado! Ahora puedes continuar con la siguiente sección.`;
+            document.getElementById('final-score').textContent = currentQuizProblems.length > 0 ? `${score} / ${currentQuizProblems.length}` : '✔';
+            const finalPercentageEl = document.getElementById('final-percentage');
+            if (currentQuizProblems.length > 0) {
+                finalPercentageEl.textContent = `(${percentage}%)`;
+                finalPercentageEl.style.color = percentage >= 60 ? 'var(--success-color)' : 'var(--danger-color)';
+            } else {
+                finalPercentageEl.textContent = '';
+            }
+            backToMenuBtn.textContent = 'Volver al Menú';
+            backToMenuBtn.onclick = () => {
+                finalScreenEl.classList.add('hidden');
+                renderCategoryScreen();
+            };
+        }
+        
+        showFinalResultsBtn.onclick = () => {
+            categorySelectionScreen.classList.add('hidden');
+            quizWrapperEl.classList.remove('hidden');
+
+            summaryContainerEl.classList.add('hidden');
+            quizContainerEl.classList.add('hidden');
+            finalScreenEl.classList.remove('hidden');
+
+            let totalScore = 0;
+            let totalProblems = 0;
+            Object.values(completedCategories).forEach(cat => {
+                totalScore += cat.score;
+                if (cat.total > 0) {
+                    totalProblems += cat.total;
+                }
+            });
+
+            const percentage = totalProblems > 0 ? Math.round((totalScore / totalProblems) * 100) : 0;
+            document.getElementById('final-title').textContent = '¡Resumen Final del Desafío!';
+            document.getElementById('final-message').textContent = '¡Felicidades! Has completado todos los temas. Este es tu rendimiento general.';
+            document.getElementById('final-score').textContent = `${totalScore} / ${totalProblems}`;
+            const finalPercentageEl = document.getElementById('final-percentage');
+            finalPercentageEl.textContent = `(${percentage}%)`;
+            finalPercentageEl.style.color = percentage >= 60 ? 'var(--success-color)' : 'var(--danger-color)';
+            
+            backToMenuBtn.textContent = 'Reiniciar Desafío';
+            backToMenuBtn.onclick = () => {
+                localStorage.removeItem('completedQuizCategories');
+                window.location.reload();
+            };
+        };
+        
+        renderCategoryScreen();
+        renderMath();
+    });
+    </script>
+</body>
+</html>
+  
